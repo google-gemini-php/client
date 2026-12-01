@@ -51,11 +51,11 @@ final class Tool implements Arrayable
         }
 
         if ($this->googleSearch !== null) {
-            $data['google_search'] = $this->googleSearch->toArray();
+            $data['googleSearch'] = $this->googleSearch->toArray();
         }
 
         if ($this->urlContext !== null) {
-            $data['url_context'] = $this->urlContext->toArray();
+            $data['urlContext'] = $this->urlContext->toArray();
         }
 
         if ($this->googleMaps !== null) {
