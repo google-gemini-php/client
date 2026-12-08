@@ -58,20 +58,41 @@ final class StreamResponse implements IteratorAggregate
     }
 
     /**
-     * Read a line from the stream.
+     * Read a JSON object without decoding each incomplete prefix.
      */
     private function readLine(StreamInterface $stream): string
     {
         $buffer = '';
+        $depth = 0;
+        $inString = false;
+        $escaped = false;
 
         while (! $stream->eof()) {
-            $buffer .= $stream->read(1);
+            $character = $stream->read(1);
 
-            if (strlen($buffer) === 1 && $buffer !== '{') {
-                $buffer = '';
+            if ($character === '' || ($buffer === '' && $character !== '{')) {
+                continue;
             }
 
-            if (json_decode($buffer) !== null) {
+            $buffer .= $character;
+
+            if ($inString) {
+                if ($escaped) {
+                    $escaped = false;
+                } elseif ($character === '\\') {
+                    $escaped = true;
+                } elseif ($character === '"') {
+                    $inString = false;
+                }
+
+                continue;
+            }
+
+            if ($character === '"') {
+                $inString = true;
+            } elseif ($character === '{') {
+                $depth++;
+            } elseif ($character === '}' && --$depth === 0) {
                 return $buffer;
             }
         }
