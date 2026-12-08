@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Gemini\Responses;
 
+use Gemini\Exceptions\UnserializableResponse;
 use Gemini\Testing\Responses\Concerns\Fakeable;
 use Generator;
 use IteratorAggregate;
+use JsonException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamInterface;
 
@@ -33,14 +35,22 @@ final class StreamResponse implements IteratorAggregate
 
     /**
      * @return Generator<int, T>
+     *
+     * @throws UnserializableResponse
      */
     public function getIterator(): Generator
     {
         while (! $this->response->getBody()->eof()) {
             $line = $this->readLine($this->response->getBody());
 
-            if (($response = json_decode($line, true)) === null) {
+            if ($line === '') {
                 continue;
+            }
+
+            try {
+                $response = json_decode($line, true, flags: JSON_THROW_ON_ERROR);
+            } catch (JsonException $exception) {
+                throw new UnserializableResponse($exception);
             }
 
             yield $this->responseClass::from($response);
@@ -48,20 +58,41 @@ final class StreamResponse implements IteratorAggregate
     }
 
     /**
-     * Read a line from the stream.
+     * Read a JSON object without decoding each incomplete prefix.
      */
     private function readLine(StreamInterface $stream): string
     {
         $buffer = '';
+        $depth = 0;
+        $inString = false;
+        $escaped = false;
 
         while (! $stream->eof()) {
-            $buffer .= $stream->read(1);
+            $character = $stream->read(1);
 
-            if (strlen($buffer) === 1 && $buffer !== '{') {
-                $buffer = '';
+            if ($character === '' || ($buffer === '' && $character !== '{')) {
+                continue;
             }
 
-            if (json_decode($buffer) !== null) {
+            $buffer .= $character;
+
+            if ($inString) {
+                if ($escaped) {
+                    $escaped = false;
+                } elseif ($character === '\\') {
+                    $escaped = true;
+                } elseif ($character === '"') {
+                    $inString = false;
+                }
+
+                continue;
+            }
+
+            if ($character === '"') {
+                $inString = true;
+            } elseif ($character === '{') {
+                $depth++;
+            } elseif ($character === '}' && --$depth === 0) {
                 return $buffer;
             }
         }
