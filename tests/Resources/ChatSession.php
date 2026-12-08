@@ -48,8 +48,11 @@ test('stream send message', function () {
         ->candidates->toBeArray()->each->toBeInstanceOf(Candidate::class)
         ->promptFeedback->toBeInstanceOf(PromptFeedback::class)
         ->usageMetadata->toBeInstanceOf(UsageMetadata::class)
-        ->and($chat->history)->toHaveCount(1);
+        ->and($chat->history)->toHaveCount(0);
 
+    iterator_to_array($result);
+
+    expect($chat->history)->toHaveCount(2);
 });
 
 test('stream send message joins text chunks into one part', function () {
