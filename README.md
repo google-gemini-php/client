@@ -1379,6 +1379,8 @@ $response->model;
 
 Errors returned by the API throw a `Gemini\Exceptions\ErrorException`, with the message, status and code of the API error. Other failures, such as network errors, throw a `Gemini\Exceptions\TransporterException`, and a response that is not valid JSON throws a `Gemini\Exceptions\UnserializableResponse`.
 
+In a streamed response, malformed or incomplete JSON chunks throw `UnserializableResponse` while you iterate, even if earlier chunks have already been delivered.
+
 ```php
 use Gemini\Exceptions\ErrorException;
 use Gemini\Exceptions\TransporterException;
