@@ -292,7 +292,7 @@ foreach ($response->parts() as $part) {
 ```
 
 #### Multi-turn Conversations (Chat)
-Using Gemini, you can build freeform conversations across multiple turns. The chat session keeps the history and sends it with every message.
+Using Gemini, you can build freeform conversations across multiple turns. The chat session keeps the history and sends it with every message. If a request throws an exception, the history stays unchanged, so retrying the message does not send it twice.
 
 ```php
 use Gemini\Data\Content;
@@ -315,7 +315,7 @@ $chat->history; // array<Content>
 ```
 
 #### Chat with Streaming
-You can also stream the response in a chat session. The history is automatically updated with the full response after the stream completes: text chunks are joined, while function calls, tool calls and thoughts are kept as separate parts, so they can be sent back to the model in the next turn.
+You can also stream the response in a chat session. The input and full response are added to history only after the stream is fully consumed: text chunks are joined, while function calls, tool calls and thoughts are kept as separate parts, so they can be sent back to the model in the next turn. A failed or abandoned stream leaves the history unchanged.
 
 ```php
 $chat = $client->generativeModel(model: 'gemini-2.5-flash')->startChat();
