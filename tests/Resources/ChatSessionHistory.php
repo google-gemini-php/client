@@ -111,6 +111,30 @@ test('an abandoned chat stream does not add an unanswered input to the next requ
     ]);
 });
 
+test('finishing a stream preserves exchanges completed while it was pending', function () {
+    $requests = [];
+    $response = GenerateContentResponse::fake();
+    $client = chatHistoryClient([
+        streamedChatResponse([[['text' => 'First ']], [['text' => 'answer.']]]),
+        new Response(200, [], json_encode($response->toArray())),
+    ], $requests);
+    $chat = $client->generativeModel('models/gemini-2.5-flash')->startChat(history: $this->history);
+    $stream = $chat->streamSendMessage('First question.');
+    $stream->current();
+
+    $chat->sendMessage('Second question.');
+    iterator_to_array($stream);
+
+    expect(array_map(fn (Content $content): array => $content->toArray(), $chat->history))->toBe([
+        $this->history[0]->toArray(),
+        $this->history[1]->toArray(),
+        Content::parse('Second question.')->toArray(),
+        $response->candidates[0]->content->toArray(),
+        Content::parse('First question.')->toArray(),
+        Content::parse('First answer.', Role::MODEL)->toArray(),
+    ]);
+});
+
 /** @param ResponseInterface[] $responses */
 function chatHistoryClient(array $responses, array &$requests): Client
 {

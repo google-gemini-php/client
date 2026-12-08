@@ -35,15 +35,15 @@ final class ChatSession implements ChatSessionContract
      */
     public function sendMessage(string|Blob|array|Content|UploadedFile ...$parts): GenerateContentResponse
     {
-        $history = array_merge($this->history, $this->partsToContents(...$parts));
+        $contents = $this->partsToContents(...$parts);
 
-        $response = $this->model->generateContent(...$history);
+        $response = $this->model->generateContent(...array_merge($this->history, $contents));
 
         if (! empty($response->candidates)) {
-            $history[] = $response->candidates[0]->content;
+            $contents[] = $response->candidates[0]->content;
         }
 
-        $this->history = $history;
+        $this->history = array_merge($this->history, $contents);
 
         return $response;
     }
@@ -54,9 +54,9 @@ final class ChatSession implements ChatSessionContract
      */
     public function streamSendMessage(string|Blob|array|Content|UploadedFile ...$parts): Generator
     {
-        $history = array_merge($this->history, $this->partsToContents(...$parts));
+        $contents = $this->partsToContents(...$parts);
 
-        $stream = $this->model->streamGenerateContent(...$history);
+        $stream = $this->model->streamGenerateContent(...array_merge($this->history, $contents));
 
         /** @var array<Part> $parts */
         $parts = [];
@@ -96,11 +96,11 @@ final class ChatSession implements ChatSessionContract
             yield $response;
         }
 
-        $history[] = new Content(
+        $contents[] = new Content(
             parts: $parts,
             role: Role::MODEL,
         );
-        $this->history = $history;
+        $this->history = array_merge($this->history, $contents);
     }
 
     /**
